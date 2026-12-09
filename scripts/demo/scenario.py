@@ -347,9 +347,10 @@ REPROS = (
                               "BACKEND_CALL POST /api/push/register 401"),
               expected_preconditions={"flag.new_push_flow": "on", "app.version": "1.2.0", "os.name": "iOS",
                                       "device.model": "iPhone15,2"},
-              # Not push.deliverable: it depends on wall-clock registration freshness,
-              # which would make this expectation change on a date instead of a code change.
-              expected_varies=("push.os_permission", "push.provider_registration", "profile.consistent"),
+              # Not push.deliverable or push.provider_registration: both depend on
+              # wall-clock registration freshness (STALE after 30 days), which made
+              # this expectation change on a date instead of a code change.
+              expected_varies=("push.os_permission", "profile.consistent"),
               expected_suspects=("Refresh push token on resume",)),
     ReproSpec("RP2", "F6",
               expected_steps=("NAVIGATE /settings/notifications", "TAP button#enable-push",

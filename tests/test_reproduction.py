@@ -62,6 +62,12 @@ def _reproduce(case: str) -> Reproduction:
 REPROS = {spec.case: spec for spec in sc.REPROS if spec.expected_status == 200}
 
 
+def test_rp1_registration_varies_at_seed_time() -> None:
+    """Pinned to SEED_REFERENCE_TIME, so it keeps the coverage the shared
+    scenario dropped (the API path evaluates freshness at wall-clock time)."""
+    assert "push.provider_registration" in {v.key for v in _reproduce("F1").varies}
+
+
 @pytest.mark.parametrize("case", sorted(REPROS))
 def test_scenario(case: str) -> None:
     spec = REPROS[case]
