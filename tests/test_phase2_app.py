@@ -62,7 +62,7 @@ def test_normalize_event_stores_only_minimised_payloads() -> None:
                 {"category": "xhr", "data": {"url": "https://api.example.de/api/push?token=t", "status_code": 401}}]}},
         ],
     }
-    row = normalize_event(ORG, event)
+    row = normalize_event(ORG, event, {})
 
     # Pseudonymous ids stay: Module 1 lookups key on them. The LLM never sees them.
     assert row["user_id"] == "account-case-p1" and row["installation_id"] == "install-a"

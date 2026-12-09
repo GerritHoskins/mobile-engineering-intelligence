@@ -166,10 +166,13 @@ class Synthetic:
 
 def build(s: Synthetic) -> dict:
     sentry_release = ORG.sentry_release_for(s.release)
+    # The synthetic repo holds every file its frames name; bundles stay
+    # unmappable through the org's unmappable patterns.
+    tree = frozenset(f.removeprefix("app:///") for f, _, _ in s.frames)
     incident = IncidentInfo(
         sentry_issue_id=s.id, title=f"{s.exception[0]}: {s.exception[1]}", culprit=None,
         first_release=sentry_release, first_release_version=s.release,
-        frames=tuple(normalize_frame(ORG, {"filename": f, "function": fn, "lineno": ln, "in_app": True})
+        frames=tuple(normalize_frame(ORG, {"filename": f, "function": fn, "lineno": ln, "in_app": True}, tree)
                      for f, fn, ln in s.frames),
     )
     events = []

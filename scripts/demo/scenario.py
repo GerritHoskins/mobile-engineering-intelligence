@@ -95,6 +95,14 @@ RELEASE_COMMITS: dict[str, tuple[CommitSpec, ...]] = {
 }
 
 
+def tree_at(version: str) -> frozenset[str]:
+    """Files the planted history has at `version`'s tag (files of BASE_COMMIT
+    aside). An untagged version gets every planted file, as ingestion does
+    (app.incidents.normalize.tree_for_release)."""
+    upto = VERSIONS if version not in VERSIONS else VERSIONS[: VERSIONS.index(version) + 1]
+    return frozenset(path for v in upto for spec in RELEASE_COMMITS[v] for path in spec.files)
+
+
 def commit_message(spec: CommitSpec, ticket_keys: dict[str, str]) -> str:
     """Ticket key prefix when the commit has a ticket (Jira assigns the key)."""
     if spec.ticket is None:

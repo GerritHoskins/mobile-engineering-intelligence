@@ -29,6 +29,9 @@ class FakeGitHub:
         # Includes a non-release tag, which must be ignored.
         return [{"name": ORG.tag_for(v)} for v in reversed(sc.VERSIONS)] + [{"name": "experiment"}]
 
+    def list_tree_paths(self, ref):
+        return sorted(sc.tree_at(ORG.version_from_tag(ref)))
+
     def compare_commits(self, base, head):
         version = ORG.version_from_tag(head)
         return [{"sha": _sha(spec)} for spec in sc.RELEASE_COMMITS[version]]
@@ -126,7 +129,7 @@ def _row_counts() -> dict[str, int]:
     from app.db import SessionLocal
     from app import models
 
-    tables = [models.Release, models.Commit, models.ReleaseCommit, models.ChangedFile, models.Ticket,
+    tables = [models.Release, models.ReleaseFile, models.Commit, models.ReleaseCommit, models.ChangedFile, models.Ticket,
               models.CommitTicket, models.Incident, models.IncidentEvent, models.ReleaseSessionCount]
     with SessionLocal() as session:
         return {t.__tablename__: session.scalar(select(func.count()).select_from(t)) for t in tables}
@@ -146,6 +149,27 @@ def test_ingestion_is_idempotent() -> None:
     assert _row_counts() == first
     assert first["incident"] == 6 and first["incident_event"] == 15  # F1-F5 11 + regression 1 + F6 3
     assert first["release_session_count"] == 7  # healthy + non-zero crashed per release; probe skipped
+    assert first["release_file"] == sum(len(sc.tree_at(v)) for v in sc.VERSIONS)
+
+
+class RepointedTagGitHub(FakeGitHub):
+    """v1.4.0 moved to a commit where saved-search.ts no longer exists."""
+
+    def list_tree_paths(self, ref):
+        paths = super().list_tree_paths(ref)
+        return [p for p in paths if p != "src/modules/search/saved-search.ts"] if ref == "v1.4.0" else paths
+
+
+def test_reingest_replaces_a_release_tree() -> None:
+    from app.db import SessionLocal
+    from app.models import ReleaseFile
+
+    _ingest()
+    with SessionLocal() as session, session.begin():
+        ingest_git(session, ORG, RepointedTagGitHub())
+    with SessionLocal() as session:
+        paths = set(session.scalars(select(ReleaseFile.path).where(ReleaseFile.version == "1.4.0")))
+    assert paths == sc.tree_at("1.4.0") - {"src/modules/search/saved-search.ts"}
 
 
 def test_releases_include_untagged_sentry_release_but_not_probes() -> None:

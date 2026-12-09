@@ -10,6 +10,7 @@ import argparse
 import logging
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -18,7 +19,8 @@ from app.db import SessionLocal
 from app.incidents.context import semver_key
 from app.incidents.normalize import normalize_event, regression_release
 from app.models import (
-    ChangedFile, Commit, CommitTicket, Incident, IncidentEvent, Release, ReleaseCommit, ReleaseSessionCount, Ticket,
+    ChangedFile, Commit, CommitTicket, Incident, IncidentEvent, Release, ReleaseCommit, ReleaseFile,
+    ReleaseSessionCount, Ticket,
 )
 from app.orgs import OrgConfig, load_org
 
@@ -45,6 +47,14 @@ def ingest_git(session: Session, org: OrgConfig, github) -> list[str]:
     upsert(session, Release, [
         {"org": org.name, "version": v, "tag": t, "sentry_release": org.sentry_release_for(v)} for v, t in tagged
     ])
+    # Repo tree per tag, replaced wholesale: a re-pointed tag must not keep
+    # paths it no longer has.
+    for version, tag in tagged:
+        session.execute(delete(ReleaseFile).where(ReleaseFile.org == org.name, ReleaseFile.version == version))
+        paths = github.list_tree_paths(tag)
+        for start in range(0, len(paths), 5000):
+            upsert(session, ReleaseFile, [{"org": org.name, "version": version, "path": p}
+                                          for p in paths[start:start + 5000]])
     repo, referenced = org.github.repo, []
     # The first tag has no previous tag, so no computable change set.
     for (_, prev_tag), (version, tag) in zip(tagged, tagged[1:]):
@@ -103,11 +113,19 @@ def ingest_sentry(session: Session, org: OrgConfig, sentry, start: datetime, end
             upsert(session, Release, [{"org": org.name, "version": version, "tag": None, "sentry_release": name}])
             known.add(version)
 
+    trees: dict[str, set[str]] = {}
+    for sentry_release, path in session.execute(
+        select(Release.sentry_release, ReleaseFile.path)
+        .join(Release, (Release.org == ReleaseFile.org) & (Release.version == ReleaseFile.version))
+        .where(ReleaseFile.org == org.name)
+    ):
+        trees.setdefault(sentry_release, set()).add(path)
+
     for listed in sentry.list_issues(start, end):
         issue = sentry.get_issue(listed["id"])
         first_release = (issue.get("firstRelease") or {}).get("version")
         note_release(first_release)
-        rows = [{"org": org.name, **normalize_event(org, event)} for event in sentry.list_issue_events(issue["id"])]
+        rows = [{"org": org.name, **normalize_event(org, event, trees)} for event in sentry.list_issue_events(issue["id"])]
         upsert(session, Incident, [{
             "org": org.name, "sentry_issue_id": str(issue["id"]), "title": issue["title"],
             "culprit": issue.get("culprit"), "level": issue.get("level"), "first_release": first_release,

@@ -1,6 +1,10 @@
 """Loader-boundary normalization of Sentry payloads: vendor shapes become
 canonical rows here, and unknown shapes raise rather than silently defaulting."""
 
+from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
+
+from app.incidents.frames import resolve_frame_path
 from app.orgs import OrgConfig
 from app.privacy import minimise
 
@@ -9,17 +13,29 @@ class UnrecognizedPayload(ValueError):
     pass
 
 
-def normalize_frame(org: OrgConfig, raw: dict) -> dict:
+def normalize_frame(org: OrgConfig, raw: dict, tree: AbstractSet[str]) -> dict:
+    """`tree`: file paths in the repo at the event's release (empty when the
+    release has no git tag, which leaves every frame unmapped)."""
     filename = raw.get("filename") or raw.get("absPath") or raw.get("abs_path")
-    path = org.normalize_frame_path(filename)
+    path = resolve_frame_path(org.frame_paths, raw, tree)
     return {
         "raw_filename": filename,
-        "path": path,  # None: can't be mapped to a repo path (e.g. minified bundle)
+        "path": path,  # None: not resolvable in the repo tree (bundle, dependency, platform frame)
         "component": org.component_for(path) if path else None,
         "function": raw.get("function"),
         "lineno": raw.get("lineNo", raw.get("lineno")),
         "in_app": bool(raw.get("inApp", raw.get("in_app", False))),
     }
+
+
+def tree_for_release(trees: Mapping[str, AbstractSet[str]], release: str | None) -> AbstractSet[str]:
+    """Repo files to resolve an event's frames against: the tree at the
+    release's tag, or -- for a release without a tag (e.g. a hotfix build) --
+    every file seen at any tag. The fallback only decides whether a path is a
+    repo path; it never stands in for the release (suspects stay UNKNOWN)."""
+    if release in trees:
+        return trees[release]
+    return frozenset().union(*trees.values())
 
 
 def _entry(event: dict, entry_type: str) -> dict | None:
@@ -29,9 +45,10 @@ def _entry(event: dict, entry_type: str) -> dict | None:
     return None
 
 
-def normalize_event(org: OrgConfig, event: dict) -> dict:
+def normalize_event(org: OrgConfig, event: dict, trees: Mapping[str, AbstractSet[str]]) -> dict:
     """A Sentry issue event (from the events endpoint with full=true) as an
-    incident_event row, without the org column."""
+    incident_event row, without the org column. `trees`: Sentry release name
+    -> repo file paths at that release's tag (see tree_for_release)."""
     for required in ("eventID", "groupID", "dateCreated"):
         if required not in event:
             raise UnrecognizedPayload(f"Sentry event without {required!r}: keys={sorted(event)}")
@@ -39,8 +56,9 @@ def normalize_event(org: OrgConfig, event: dict) -> dict:
     tags = {t["key"]: t["value"] for t in event.get("tags", [])}
     exception = _entry(event, "exception") or {"values": []}
     values = exception.get("values") or []
+    tree = tree_for_release(trees, tags.get("release"))
     frames = [
-        normalize_frame(org, frame)
+        normalize_frame(org, frame, tree)
         for value in values
         for frame in ((value.get("stacktrace") or {}).get("frames") or [])
     ]

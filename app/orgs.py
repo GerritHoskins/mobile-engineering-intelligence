@@ -56,9 +56,36 @@ class ComponentRule(_Strict):
     component: str
 
 
+class NativeFrameRule(_Strict):
+    """Where a native platform's sources live in the repo. Native frames
+    rarely carry a repo-relative path (Kotlin: bare `MainActivity.kt` plus the
+    class in `module`; Swift: a build-machine absolute path or a bare file
+    name), so they are located under `root` (see app.incidents.frames)."""
+
+    platform: str
+    root: str  # repo directory, e.g. "android/"
+    extensions: tuple[str, ...]  # e.g. (".kt", ".java")
+
+    @field_validator("root")
+    @classmethod
+    def _is_directory(cls, value: str) -> str:
+        if not value.endswith("/") or value.startswith("/"):
+            raise ValueError("root must be a repo-relative directory ending in '/'")
+        return value
+
+
 class FramePathConfig(_Strict):
     strip_prefixes: tuple[str, ...] = ()
+    # Regexes over the raw and the prefix-stripped path; a match is never mapped.
     unmappable: tuple[str, ...] = ()
+    native: tuple[NativeFrameRule, ...] = ()
+
+    @field_validator("unmappable")
+    @classmethod
+    def _compile(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for pattern in value:
+            re.compile(pattern)
+        return value
 
 
 class ImpactConfig(_Strict):
@@ -123,21 +150,6 @@ class OrgConfig(_Strict):
             if fnmatchcase(path, rule.glob):
                 return rule.component
         return None
-
-    def normalize_frame_path(self, raw: str | None) -> str | None:
-        """Frame path as a repo-relative path, or None if it can't be mapped
-        (missing, or bundled output such as main.<hash>.js)."""
-        if not raw:
-            return None
-        path = raw
-        for prefix in self.frame_paths.strip_prefixes:
-            if path.startswith(prefix):
-                path = path[len(prefix):]
-                break
-        path = path.lstrip("/")
-        if any(re.search(pattern, path) for pattern in self.frame_paths.unmappable):
-            return None
-        return path
 
 
 def available_orgs() -> list[str]:
