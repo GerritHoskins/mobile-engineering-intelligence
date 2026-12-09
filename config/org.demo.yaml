@@ -31,6 +31,11 @@ components:
     component: search
   - glob: 'src/app/**'
     component: app
+  # Native Capacitor shells; must cover every frame_paths.native root.
+  - glob: 'android/**'
+    component: android
+  - glob: 'ios/**'
+    component: ios
 
 # A frame maps to a repo path only if that path exists in the repo tree at the
 # event's release (app.incidents.frames); otherwise FRAMES_UNMAPPABLE.
