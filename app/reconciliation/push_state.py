@@ -12,6 +12,7 @@ from app.reconciliation.common import (
     evidence_for as _evidence_for,
     latest_per_key,
 )
+from app.reconciliation.os_permission import OsPermission, normalize_os_permission
 
 __all__ = [
     "ConsistencyIssue",
@@ -51,20 +52,6 @@ def _normalize_desired(value: Any) -> str:
     raise UnrecognizedObservationValue(f"Unrecognized desired_state value: {value!r}")
 
 
-def _normalize_capability(value: Any) -> str:
-    if value is None:
-        return "UNKNOWN"
-    if isinstance(value, str):
-        token = value.strip().upper()
-        if token in ("ALLOWED", "GRANTED"):
-            return "ALLOWED"
-        if token == "DENIED":
-            return "DENIED"
-        if token == "UNKNOWN":
-            return "UNKNOWN"
-    raise UnrecognizedObservationValue(f"Unrecognized capability value: {value!r}")
-
-
 def _normalize_registration(value: Any, observed_at: datetime, *, now: datetime) -> str:
     if value is None:
         return "MISSING"
@@ -80,9 +67,9 @@ def _normalize_registration(value: Any, observed_at: datetime, *, now: datetime)
     raise UnrecognizedObservationValue(f"Unrecognized registration value: {value!r}")
 
 
-def normalize(
+def _normalize_all(
     observations: list[RawObservation], *, now: datetime | None = None
-) -> tuple[str, str, str]:
+) -> tuple[str, OsPermission, str]:
     """Load-boundary normalization: raw per-source facts -> canonical enums.
 
     Reads only the latest observation per (source, key) - callers are expected
@@ -98,20 +85,29 @@ def normalize(
     braze_registration = latest.get(("braze", "registration"))
 
     desired = _normalize_desired(backend_enabled.value if backend_enabled else None)
-    capability = _normalize_capability(os_permission.value if os_permission else None)
+    permission = normalize_os_permission(os_permission.value if os_permission else None)
     registration = (
         _normalize_registration(braze_registration.value, braze_registration.observed_at, now=now)
         if braze_registration
         else "MISSING"
     )
 
-    return desired, capability, registration
+    return desired, permission, registration
+
+
+def normalize(
+    observations: list[RawObservation], *, now: datetime | None = None
+) -> tuple[str, str, str]:
+    """(desired, capability, registration) as canonical enums."""
+    desired, permission, registration = _normalize_all(observations, now=now)
+    return desired, permission.capability, registration
 
 
 def evaluate_push_state(
     observations: list[RawObservation], *, now: datetime | None = None
 ) -> PushEvaluation:
-    desired, capability, registration = normalize(observations, now=now)
+    desired, permission, registration = _normalize_all(observations, now=now)
+    capability = permission.capability
 
     desired_state = {"push_enabled": desired}
     capability_state = {"os_permission": capability}
@@ -140,6 +136,26 @@ def evaluate_push_state(
                     _evidence_for(observations, "os", "permission")
                     + _evidence_for(observations, "backend", "enabled")
                 ),
+            )
+        )
+    if permission.qualifier == "QUIET_DELIVERY":
+        # iOS provisional: delivered, but only to Notification Center.
+        issues.append(
+            ConsistencyIssue(
+                code="OS_PERMISSION_QUIET_DELIVERY",
+                severity="INFO",
+                remediation="NONE",
+                evidence=_evidence_for(observations, "os", "permission"),
+            )
+        )
+    if permission.qualifier == "NOT_DETERMINED":
+        # The app has not asked for permission yet: capability stays UNKNOWN.
+        issues.append(
+            ConsistencyIssue(
+                code="OS_PERMISSION_NOT_DETERMINED",
+                severity="INFO",
+                remediation="NONE",
+                evidence=_evidence_for(observations, "os", "permission"),
             )
         )
     if registration == "MISSING":

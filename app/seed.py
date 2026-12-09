@@ -24,6 +24,7 @@ SEED_REFERENCE_TIME = datetime(2026, 9, 13, tzinfo=timezone.utc)
 FRESH = SEED_REFERENCE_TIME - timedelta(days=1)
 STALE = SEED_REFERENCE_TIME - timedelta(days=45)
 
+SEED_ORG = "demo"
 SUBJECT_PREFIX = "install-case-"
 
 
@@ -132,11 +133,12 @@ def seed() -> None:
             for case, specs in scenarios.items():
                 subject_id = f"{prefix}{case}"
                 session.query(StateObservation).filter_by(
-                    subject_type=subject_type, subject_id=subject_id, domain=domain
+                    org=SEED_ORG, subject_type=subject_type, subject_id=subject_id, domain=domain
                 ).delete()
                 for spec in specs:
                     session.add(
                         StateObservation(
+                            org=SEED_ORG,
                             subject_type=subject_type,
                             subject_id=subject_id,
                             domain=domain,

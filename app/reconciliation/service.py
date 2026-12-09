@@ -14,7 +14,7 @@ from app.reconciliation.push_state import evaluate_push_state
 
 
 def _load_latest_raw_observations(
-    session: Session, subject_type: str, subject_id: str, domain: str
+    session: Session, org: str, subject_type: str, subject_id: str, domain: str
 ) -> list[RawObservation]:
     """Latest-per-key load: ROW_NUMBER() OVER (... ORDER BY observed_at DESC) = 1,
     resolved in SQL rather than loaded-then-filtered in Python, per the vault's
@@ -23,13 +23,15 @@ def _load_latest_raw_observations(
         func.row_number()
         .over(
             partition_by=(
+                StateObservation.org,
                 StateObservation.subject_type,
                 StateObservation.subject_id,
                 StateObservation.domain,
                 StateObservation.source,
                 StateObservation.key,
             ),
-            order_by=StateObservation.observed_at.desc(),
+            # received_at breaks observed_at ties deterministically.
+            order_by=(StateObservation.observed_at.desc(), StateObservation.received_at.desc()),
         )
         .label("rn")
     )
@@ -42,6 +44,7 @@ def _load_latest_raw_observations(
             row_number,
         )
         .where(
+            StateObservation.org == org,
             StateObservation.subject_type == subject_type,
             StateObservation.subject_id == subject_id,
             StateObservation.domain == domain,
@@ -113,11 +116,13 @@ DOMAINS: dict[str, DomainSpec] = {
 VALID_SUBJECT_TYPES = {spec.subject_type for spec in DOMAINS.values()}
 
 
-def evaluate_subject(session: Session, subject_type: str, subject_id: str, domain: str) -> dict | None:
+def evaluate_subject(
+    session: Session, org: str, subject_type: str, subject_id: str, domain: str
+) -> dict | None:
     """Evaluated state for one subject, or None when it has no observations at
     all (the API reports that as the empty UNKNOWN contract)."""
     spec = DOMAINS[domain]
     if spec.subject_type != subject_type:
         raise ValueError(f"Domain {domain!r} requires subject_type {spec.subject_type!r}, got {subject_type!r}")
-    observations = _load_latest_raw_observations(session, subject_type, subject_id, domain)
+    observations = _load_latest_raw_observations(session, org, subject_type, subject_id, domain)
     return spec.evaluate(observations) if observations else None

@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, DateTime, Index, Integer, Text, func
+from sqlalchemy import Boolean, DateTime, Index, Integer, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -8,11 +8,15 @@ from app.db import Base
 
 
 class StateObservation(Base):
+    """Append-only facts about a subject. Reads keep the newest row per
+    (source, key) by observed_at, then received_at."""
+
     __tablename__ = "state_observation"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default="gen_random_uuid()"
     )
+    org: Mapped[str] = mapped_column(Text, nullable=False)
     subject_type: Mapped[str] = mapped_column(Text, nullable=False)
     subject_id: Mapped[str] = mapped_column(Text, nullable=False)
     subject_metadata: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
@@ -24,9 +28,17 @@ class StateObservation(Base):
     metadata_: Mapped[dict] = mapped_column(
         "metadata", JSONB, nullable=False, server_default="{}"
     )
+    # Server time of the write: tie-breaks equal observed_at, exposes clock skew.
+    received_at: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # The producer's id for this observation; makes retried writes a no-op.
+    producer_event_id: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
-        Index("ix_state_observation_subject_domain", "subject_type", "subject_id", "domain"),
+        UniqueConstraint("org", "source", "producer_event_id", name="uq_state_observation_producer_event"),
+        Index(
+            "ix_state_observation_latest",
+            "org", "subject_type", "subject_id", "domain", "source", "key", observed_at.desc(),
+        ),
     )
 
 
