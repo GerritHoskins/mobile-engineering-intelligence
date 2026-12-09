@@ -63,6 +63,25 @@ Everything specific to one organization lives in `config/org.<name>.yaml`: repo,
 
 Interactive docs are served at `/docs` while the app is running.
 
+### `POST /v1/observations`
+
+Writes state observations. Callers are server-side producers (such as the app's backend), never devices. Each producer has its own bearer key, bound to one org and the sources it may write. Keys are configured as SHA-256 hashes in `MEI_PRODUCER_KEYS` (see `app/producers.py`). `python -m app.producers new-key` prints a new key and its hash.
+
+```console
+$ curl -s -X POST localhost:8000/v1/observations -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
+  "observations": [{
+    "event_id": "b0c1-42", "subject_type": "installation", "subject_id": "inst-1",
+    "domain": "push", "source": "os", "key": "permission",
+    "value": {"platform": "ios", "status": "provisional"}, "observed_at": "2026-12-09T10:00:00Z"
+  }]}'
+{"inserted": 1, "duplicates": 0}
+```
+
+- Up to 500 observations per request. A batch is all-or-nothing.
+- The org comes from the key, never from the body.
+- `event_id` is the producer's own id. A retried `event_id` counts as a duplicate and is not stored again, so blind retries are safe.
+- `401` for a missing or unknown key. `403` when the batch writes a source the key doesn't allow. `422` for any invalid observation, listed by index: an unknown `(domain, source, key)`, a value the read path wouldn't accept, a null value, or an `observed_at` without a timezone or more than 5 minutes in the future.
+
 ### `GET /v1/state/{subject_type}/{subject_id}?domain=push|profile&org=demo`
 
 - `domain` defaults to `push`, `org` to `demo`. Observations never cross orgs.
