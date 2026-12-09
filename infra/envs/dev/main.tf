@@ -77,7 +77,6 @@ module "service" {
   name                 = local.name
   region               = var.region
   vpc_id               = local.network.vpc_id
-  public_subnet_ids    = local.network.public_subnet_ids
   private_subnet_ids   = local.network.private_subnet_ids
   image_tag            = var.image_tag
   origin_verify_secret = random_password.origin_verify.result
@@ -89,6 +88,8 @@ module "service" {
   db_name              = module.database.db_name
   db_secret_arn        = module.database.master_user_secret_arn
   db_security_group_id = module.database.security_group_id
+
+  producer_keys_secret_arn = module.secrets.producer_keys_secret_arn
 }
 
 module "edge" {
@@ -96,6 +97,7 @@ module "edge" {
 
   name                 = local.name
   alb_dns_name         = module.service.alb_dns_name
+  alb_arn              = module.service.alb_arn
   allowed_cidrs        = var.allowed_cidrs
   origin_verify_secret = random_password.origin_verify.result
 }

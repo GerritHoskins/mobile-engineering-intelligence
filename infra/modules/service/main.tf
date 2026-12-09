@@ -100,10 +100,15 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_service" {
 
 # ---------- load balancer ----------
 
+# Internal: CloudFront reaches it as a VPC origin (modules/edge) through a
+# service-managed ENI in the private subnets, so requests and the bearer keys
+# they carry never cross the public internet, and the ALB has no public
+# address to probe.
 resource "aws_lb" "this" {
   name               = var.name
   load_balancer_type = "application"
-  subnets            = var.public_subnet_ids
+  internal           = true
+  subnets            = var.private_subnet_ids
   security_groups    = [aws_security_group.alb.id]
 }
 
@@ -124,8 +129,9 @@ resource "aws_lb_target_group" "this" {
   }
 }
 
-# Anything that reaches the ALB without CloudFront's secret header is refused,
-# so the ALB's own DNS name can't be used to bypass the edge (and its IP allowlist).
+# Anything that reaches the ALB without CloudFront's secret header is refused.
+# Kept as defence in depth now that the ALB is internal: the security group
+# admits CloudFront's whole origin-facing range, not only this distribution.
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
@@ -185,7 +191,7 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 data "aws_iam_policy_document" "read_db_secret" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.db_secret_arn]
+    resources = [var.db_secret_arn, var.producer_keys_secret_arn]
   }
 }
 
@@ -294,6 +300,8 @@ resource "aws_ecs_task_definition" "this" {
       secrets = [
         { name = "DB_USER", valueFrom = "${var.db_secret_arn}:username::" },
         { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" },
+        # Hashes of the producers' write keys (app/producers.py).
+        { name = "MEI_PRODUCER_KEYS", valueFrom = var.producer_keys_secret_arn },
       ]
 
       dependsOn = [{ containerName = "otel-collector", condition = "START" }]

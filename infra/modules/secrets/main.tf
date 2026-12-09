@@ -20,3 +20,23 @@ resource "aws_secretsmanager_secret" "vendor" {
   description             = "Ingestion credential ${each.key} (value set by hand, never by Terraform)"
   recovery_window_in_days = 0
 }
+
+# Hashes of the bearer keys that state observation producers write with
+# (app/producers.py). Unlike the vendor tokens it starts with a value, "[]"
+# (no producers, so every write is refused), because the API task can't
+# start while a secret it references has no version. Only hashes go in here;
+# Terraform never overwrites what a person set.
+resource "aws_secretsmanager_secret" "producer_keys" {
+  name                    = "${var.name}/producer-keys"
+  description             = "MEI_PRODUCER_KEYS: producer write-key hashes (value set by hand, never by Terraform)"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "producer_keys_initial" {
+  secret_id     = aws_secretsmanager_secret.producer_keys.id
+  secret_string = "[]"
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
+}

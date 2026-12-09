@@ -10,13 +10,8 @@ variable "vpc_id" {
   type = string
 }
 
-variable "public_subnet_ids" {
-  description = "Subnets for the ALB."
-  type        = list(string)
-}
-
 variable "private_subnet_ids" {
-  description = "Subnets for the tasks (egress through a NAT)."
+  description = "Subnets for the tasks (egress through a NAT) and the internal ALB."
   type        = list(string)
 }
 
@@ -85,4 +80,9 @@ variable "db_secret_arn" {
 
 variable "db_security_group_id" {
   type = string
+}
+
+variable "producer_keys_secret_arn" {
+  description = "Secret holding MEI_PRODUCER_KEYS (producer key hashes)."
+  type        = string
 }
