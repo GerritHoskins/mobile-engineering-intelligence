@@ -87,5 +87,5 @@
   "app/llm/prompts.py",
   "app/llm/citations.py"
  ],
- "harness_sha": "b19d6808c9f3860134e0f7855c85dcb1398e3800c0f1ec2d2d177e760a4b8588"
+ "harness_sha": "96647b49c27dd1fa655c9ce107c7e0132a0165155f3ee4e1a09cf7f37c7dc121"
 }
