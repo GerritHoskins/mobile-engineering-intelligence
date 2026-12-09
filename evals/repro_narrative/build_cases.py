@@ -64,7 +64,7 @@ def build_real() -> None:
         for case_id, demo_case in REAL.items():
             issue = issue_ids[demo_case]
             repro = build_reproduction(load_incident(session, ORG, issue), load_events(session, ORG, issue),
-                                       graph, state_lookup(session), ORG.repro)
+                                       graph, state_lookup(session, ORG), ORG.repro)
             packet = repro_packet(repro)
             write_case(case_id, "real", covers(packet), REAL_NOTES[case_id], packet)
             print(f"{case_id} ({demo_case}): {len(packet['items'])} items")

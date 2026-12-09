@@ -23,11 +23,13 @@ def _add_observation(
     *,
     subject_type: str = "installation",
     domain: str = "push",
+    org: str = "demo",
 ) -> None:
     from app.models import StateObservation
 
     session.add(
         StateObservation(
+            org=org,
             subject_type=subject_type,
             subject_id=subject_id,
             domain=domain,
@@ -196,3 +198,55 @@ def test_push_observations_do_not_leak_into_profile_domain(client: TestClient, d
     assert response.status_code == 200
     assert response.json()["effective_state"] == {"consistent": None}
 
+
+
+def test_observations_are_scoped_to_their_org(client: TestClient, db_session) -> None:
+    now = datetime.now(timezone.utc)
+    _add_observation(db_session, "shared-install", "backend", "enabled", False, now, org="other")
+    demo = client.get("/v1/state/installation/shared-install").json()
+    assert demo["desired_state"] == {"push_enabled": "UNKNOWN"}
+
+    _add_observation(db_session, "shared-install", "backend", "enabled", True, now - timedelta(days=1))
+    demo = client.get("/v1/state/installation/shared-install?org=demo").json()
+    assert demo["desired_state"] == {"push_enabled": "ENABLED"}
+
+
+def test_unknown_org_returns_400(client: TestClient) -> None:
+    response = client.get("/v1/state/installation/install-case-a?org=nope")
+    assert response.status_code == 400
+    assert "Unknown org" in response.json()["detail"]
+
+
+def test_equal_observed_at_is_resolved_by_received_at(client: TestClient, db_session) -> None:
+    from app.models import StateObservation
+
+    observed = datetime.now(timezone.utc) - timedelta(hours=1)
+    # Inserted newest-received first, so insertion order can't be what decides.
+    for value, received in ((True, observed + timedelta(minutes=2)), (False, observed + timedelta(minutes=1))):
+        db_session.add(StateObservation(
+            org="demo", subject_type="installation", subject_id="tie", domain="push",
+            source="backend", key="enabled", value=value, observed_at=observed, received_at=received,
+        ))
+    db_session.commit()
+    body = client.get("/v1/state/installation/tie").json()
+    assert body["desired_state"] == {"push_enabled": "ENABLED"}
+
+
+def test_producer_event_id_is_unique_per_org_and_source(db_session) -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import StateObservation
+
+    def row(org: str, source: str) -> StateObservation:
+        return StateObservation(
+            org=org, subject_type="installation", subject_id="dup", domain="push", source=source,
+            key="enabled" if source == "backend" else "permission", value=True if source == "backend" else "allowed",
+            observed_at=datetime.now(timezone.utc), producer_event_id="evt-1",
+        )
+
+    db_session.add_all([row("demo", "backend"), row("other", "backend"), row("demo", "os")])
+    db_session.commit()
+    db_session.add(row("demo", "backend"))
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()

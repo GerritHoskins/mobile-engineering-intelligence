@@ -24,7 +24,7 @@ def load_events(session: Session, org: OrgConfig, sentry_issue_id: str) -> list[
     ]
 
 
-def state_lookup(session: Session) -> StateLookup:
+def state_lookup(session: Session, org: OrgConfig) -> StateLookup:
     """Module 1 state, in-process (same service, same database). A separate
     HTTP implementation fits this interface if Module 1 is ever split out."""
     cache: dict[tuple[str, str, str], dict | None] = {}
@@ -32,7 +32,7 @@ def state_lookup(session: Session) -> StateLookup:
     def lookup(subject_type: str, subject_id: str, domain: str) -> dict | None:
         key = (subject_type, subject_id, domain)
         if key not in cache:
-            cache[key] = evaluate_subject(session, subject_type, subject_id, domain)
+            cache[key] = evaluate_subject(session, org.name, subject_type, subject_id, domain)
         return cache[key]
 
     return lookup

@@ -57,6 +57,10 @@ def _normalize_postal_code(value: Any) -> str:
 _NORMALIZERS = {"email": _normalize_email, "postal_code": _normalize_postal_code}
 
 
+def normalize_field(field: str, value: Any) -> str:
+    return _NORMALIZERS[field](value)
+
+
 def normalize(observations: list[RawObservation]) -> dict[tuple[str, str], str]:
     """Load-boundary normalization: every known field is normalized (and
     unrecognized raw values raise) whether or not it ends up compared."""

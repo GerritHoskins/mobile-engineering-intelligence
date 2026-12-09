@@ -23,7 +23,7 @@ Stack: Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16, managed with 
 
 ### State reconciliation (`/v1/state`)
 
-Systems report facts about a subject as rows in one generic table, `state_observation`: `(subject_type, subject_id, domain, source, key, value, observed_at)`. At query time the API keeps only the newest row for each `(source, key)`. That filtering runs in SQL with `ROW_NUMBER() OVER (...)`, not in Python. The remaining rows are then evaluated by that domain's reconciliation logic.
+Systems report facts about a subject as rows in one generic table, `state_observation`: `(org, subject_type, subject_id, domain, source, key, value, observed_at)`, plus the server's `received_at` and an optional `producer_event_id` that makes a retried write a no-op. At query time the API keeps only the newest row for each `(source, key)` by `observed_at`, with `received_at` breaking ties. That filtering runs in SQL with `ROW_NUMBER() OVER (...)`, not in Python. The remaining rows are then evaluated by that domain's reconciliation logic.
 
 Two domains share the same table with no schema changes between them:
 
@@ -32,13 +32,15 @@ Two domains share the same table with no schema changes between them:
 | `push` | `installation` | *Combines* three independent signals: backend intent (`push_enabled`), OS capability (`os_permission`) and provider registration (Braze). Produces `effective_state.deliverable` as `true`, `false` or `null`, with precedence `false > unknown > true`. |
 | `profile` | `account` | *Compares* copies of the same fact against the field's authoritative source: `email` from `auth`, `postal_code` from `backend`. Produces `effective_state.consistent`. |
 
-Raw values are normalized when they are loaded, and unrecognized tokens are rejected rather than coerced. For example, a postal code stored as the JSON number `1067` has already lost the leading zero of `"01067"`, so it is rejected. Staleness is judged against wall-clock time.
+Raw values are normalized when they are loaded, and unrecognized tokens are rejected rather than coerced. Writers validate with the same normalizers before storing (`app/reconciliation/validation.py`), so a stored value is one the read path understands. For example, a postal code stored as the JSON number `1067` has already lost the leading zero of `"01067"`, so it is rejected. Staleness is judged against wall-clock time.
+
+`os.permission` takes the platform's own status, `{"platform": "ios", "status": "<UNAuthorizationStatus>"}` or `{"platform": "android", "status": "granted" | "denied" | "channel_blocked"}`, or a platform-neutral `"allowed"`/`"denied"`/`"unknown"`. `app/reconciliation/os_permission.py` is the one place that maps these: iOS `provisional` counts as allowed with an `OS_PERMISSION_QUIET_DELIVERY` finding, `ephemeral` as allowed, `notDetermined` as unknown with an `OS_PERMISSION_NOT_DETERMINED` finding, and Android `channel_blocked` as denied.
 
 Consistency issue codes:
 
 | Domain | Codes |
 |---|---|
-| `push` | `OS_PERMISSION_BLOCKS_PUSH`, `PROVIDER_REGISTRATION_MISSING`, `PROVIDER_REGISTRATION_STALE`, `BACKEND_PROVIDER_STATE_DIVERGED` |
+| `push` | `OS_PERMISSION_BLOCKS_PUSH`, `OS_PERMISSION_QUIET_DELIVERY`, `OS_PERMISSION_NOT_DETERMINED`, `PROVIDER_REGISTRATION_MISSING`, `PROVIDER_REGISTRATION_STALE`, `BACKEND_PROVIDER_STATE_DIVERGED` |
 | `profile` | `PROFILE_FIELD_DIVERGED`, `PROFILE_FIELD_MISSING`, `PROFILE_FIELD_SYNC_PENDING` |
 
 ### Incident context (`/v1/incidents`)
@@ -61,10 +63,10 @@ Everything specific to one organization lives in `config/org.<name>.yaml`: repo,
 
 Interactive docs are served at `/docs` while the app is running.
 
-### `GET /v1/state/{subject_type}/{subject_id}?domain=push|profile`
+### `GET /v1/state/{subject_type}/{subject_id}?domain=push|profile&org=demo`
 
-- `domain` defaults to `push`.
-- `400` for an unknown `subject_type` or `domain`, or when they don't match (`push` requires `installation`, `profile` requires `account`).
+- `domain` defaults to `push`, `org` to `demo`. Observations never cross orgs.
+- `400` for an unknown `org`, `subject_type` or `domain`, or when they don't match (`push` requires `installation`, `profile` requires `account`).
 - A subject with no observations returns `200` with every state `UNKNOWN`, `deliverable`/`consistent` set to `null`, and `consistency_issues: []`. It does not return `404`, because nothing records which subjects exist, so "doesn't exist" and "hasn't reported yet" look the same.
 
 ```console

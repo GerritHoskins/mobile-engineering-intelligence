@@ -42,7 +42,7 @@ def _reproduction(session: Session, org: str, sentry_issue_id: str):
         raise HTTPException(status_code=404, detail=f"Incident {sentry_issue_id!r} not ingested for org {org!r}")
     return config, build_reproduction(
         incident, load_events(session, config, sentry_issue_id), load_release_graph(session, config),
-        state_lookup(session), config.repro,
+        state_lookup(session, config), config.repro,
     )
 
 
