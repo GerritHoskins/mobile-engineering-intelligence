@@ -185,10 +185,10 @@ There is one AWS dev environment (`eu-central-1`), defined with Terraform under 
 | `infra/bootstrap/` | Applied once, with local state. Creates the S3 bucket for Terraform state and a monthly budget alert. |
 | `infra/envs/dev/` | The environment. It uses its own VPC, or an existing one via `existing_network`. |
 | `infra/modules/network` | VPC with public subnets (ALB, NAT gateway) and private subnets (tasks, RDS). |
-| `infra/modules/service` | ECR, the ALB, and ECS Fargate for the API. The ALB admits only CloudFront, which it checks by prefix list and a secret header. It also defines the API task's IAM role (Claude Platform on AWS and X-Ray) and an ADOT sidecar that sends traces to X-Ray. |
-| `infra/modules/edge` | CloudFront, with HTTPS on its default certificate. A CloudFront Function IPv4 allowlist (`allowed_cidrs`) stands in for authentication, which the API doesn't have yet. |
+| `infra/modules/service` | ECR, an internal ALB in the private subnets, and ECS Fargate for the API. The ALB admits only CloudFront, which it checks by prefix list and a secret header. It also defines the API task's IAM role (Claude Platform on AWS and X-Ray) and an ADOT sidecar that sends traces to X-Ray. |
+| `infra/modules/edge` | CloudFront, with HTTPS on its default certificate. The ALB is a VPC origin, so CloudFront reaches it through the private subnets, not the internet. A CloudFront Function IPv4 allowlist (`allowed_cidrs`) is the only control on reads, and a second one on top of producer keys for `POST /v1/observations`. |
 | `infra/modules/database` | RDS Postgres in the private subnets. |
-| `infra/modules/secrets` | Secrets Manager entries for the ingestion credentials. Terraform creates them **empty**, and a person sets the values (below). |
+| `infra/modules/secrets` | Secrets Manager entries for the ingestion credentials and for `MEI_PRODUCER_KEYS`. Terraform creates the ingestion secrets **empty**, and creates the producer-keys secret as `[]` (no writers). A person sets the values (below). |
 | `infra/modules/jobs` | The ingestion task (ingest, then retention). EventBridge Scheduler runs it every 6 hours. It is the only task that can read the vendor credentials. |
 | `infra/modules/observability` | SNS email alerts, and alarms for: API down, 5xx, LLM errors, database CPU and storage, and ingestion that failed to start or exited non-zero. Also a CloudWatch dashboard. |
 | `infra/modules/github_oidc` | The GitHub Actions role that pushes images. |
@@ -200,6 +200,8 @@ terraform init -backend-config=backend.hcl
 terraform apply                      # first pass: image_tag = "", schedule off
 # set each vendor credential yourself (names: terraform output vendor_secret_names)
 aws secretsmanager put-secret-value --secret-id mei-dev/sentry-read-token --secret-string "$SENTRY_READ_TOKEN"
+# allow a producer to write (hashes only; give the key itself to the producer). Then force a new deployment.
+aws secretsmanager put-secret-value --secret-id mei-dev/producer-keys --secret-string '[{"name": "app-backend", "org": "demo", "sources": ["backend", "os"], "sha256": "..."}]'
 ```
 
 - **Database password:** the RDS-managed password reaches the task as its own secret. `app/db.py` URL-quotes it when building the connection string, because it may contain characters like `@` or `/`.

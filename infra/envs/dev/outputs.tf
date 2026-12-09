@@ -47,3 +47,8 @@ output "vendor_secret_names" {
 output "dashboard_name" {
   value = module.observability.dashboard_name
 }
+
+output "producer_keys_secret_name" {
+  description = "Set MEI_PRODUCER_KEYS (key hashes only) with: aws secretsmanager put-secret-value --secret-id <name> --secret-string ..."
+  value       = module.secrets.producer_keys_secret_name
+}
