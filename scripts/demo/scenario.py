@@ -95,6 +95,14 @@ RELEASE_COMMITS: dict[str, tuple[CommitSpec, ...]] = {
 }
 
 
+def tree_at(version: str) -> frozenset[str]:
+    """Files the planted history has at `version`'s tag (files of BASE_COMMIT
+    aside). An untagged version gets every planted file, as ingestion does
+    (app.incidents.normalize.tree_for_release)."""
+    upto = VERSIONS if version not in VERSIONS else VERSIONS[: VERSIONS.index(version) + 1]
+    return frozenset(path for v in upto for spec in RELEASE_COMMITS[v] for path in spec.files)
+
+
 def commit_message(spec: CommitSpec, ticket_keys: dict[str, str]) -> str:
     """Ticket key prefix when the commit has a ticket (Jira assigns the key)."""
     if spec.ticket is None:
@@ -339,9 +347,10 @@ REPROS = (
                               "BACKEND_CALL POST /api/push/register 401"),
               expected_preconditions={"flag.new_push_flow": "on", "app.version": "1.2.0", "os.name": "iOS",
                                       "device.model": "iPhone15,2"},
-              # Not push.deliverable: it depends on wall-clock registration freshness,
-              # which would make this expectation change on a date instead of a code change.
-              expected_varies=("push.os_permission", "push.provider_registration", "profile.consistent"),
+              # Not push.deliverable or push.provider_registration: both depend on
+              # wall-clock registration freshness (STALE after 30 days), which made
+              # this expectation change on a date instead of a code change.
+              expected_varies=("push.os_permission", "profile.consistent"),
               expected_suspects=("Refresh push token on resume",)),
     ReproSpec("RP2", "F6",
               expected_steps=("NAVIGATE /settings/notifications", "TAP button#enable-push",

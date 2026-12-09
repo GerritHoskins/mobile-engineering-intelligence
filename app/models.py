@@ -45,6 +45,16 @@ class Release(Base):
     sentry_release: Mapped[str | None] = mapped_column(Text)
 
 
+class ReleaseFile(Base):
+    """A blob path in the repo tree at the release's git tag."""
+
+    __tablename__ = "release_file"
+
+    org: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[str] = mapped_column(Text, primary_key=True)
+    path: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
 class Commit(Base):
     __tablename__ = "commit"
 

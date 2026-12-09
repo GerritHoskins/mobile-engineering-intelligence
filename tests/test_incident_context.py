@@ -44,7 +44,8 @@ def _incident(spec: sc.IncidentSpec) -> IncidentInfo:
         first_release=release,
         first_release_version=ORG.version_from_sentry_release(release),
         frames=tuple(
-            normalize_frame(ORG, {"filename": f.filename, "function": f.function, "lineno": f.lineno, "in_app": True})
+            normalize_frame(ORG, {"filename": f.filename, "function": f.function, "lineno": f.lineno, "in_app": True},
+                            sc.tree_at(spec.release))
             for f in spec.frames
         ),
     )
@@ -134,7 +135,7 @@ API_EVENT = {  # shape of GET /issues/{id}/events/?full=true (verified against r
 
 
 def test_normalize_event_maps_api_shape() -> None:
-    row = normalize_event(ORG, API_EVENT)
+    row = normalize_event(ORG, API_EVENT, {"mei-demo-app@1.2.0": sc.tree_at("1.2.0")})
     assert row["release"] == "mei-demo-app@1.2.0"
     assert (row["user_id"], row["installation_id"]) == ("account-case-p3", "install-case-c")
     assert row["exception"] == {"type": "TypeError", "value": "boom"}
@@ -144,7 +145,7 @@ def test_normalize_event_maps_api_shape() -> None:
 
 def test_normalize_event_rejects_unknown_shape() -> None:
     with pytest.raises(UnrecognizedPayload):
-        normalize_event(ORG, {"id": "x"})
+        normalize_event(ORG, {"id": "x"}, {})
 
 
 # ------------------------------------------------------------- regressions

@@ -25,5 +25,14 @@ class GitHubClient:
         data = get_with_retry(self.client, f"/repos/{self.repo}/compare/{base}...{head}").json()
         return data["commits"]
 
+    def list_tree_paths(self, ref: str) -> list[str]:
+        """Blob paths in the repo at `ref`. A truncated listing (GitHub caps a
+        recursive tree at 100,000 entries / 7 MB) raises: an incomplete tree
+        would silently turn real repo frames into unmappable ones."""
+        data = get_with_retry(self.client, f"/repos/{self.repo}/git/trees/{ref}", params={"recursive": "1"}).json()
+        if data.get("truncated"):
+            raise RuntimeError(f"GitHub truncated the tree of {self.repo}@{ref}; frame mapping needs the full tree")
+        return [entry["path"] for entry in data["tree"] if entry.get("type") == "blob"]
+
     def get_commit(self, sha: str) -> dict:
         return get_with_retry(self.client, f"/repos/{self.repo}/commits/{sha}").json()

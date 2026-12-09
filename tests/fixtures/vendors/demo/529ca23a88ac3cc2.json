@@ -1,0 +1,132 @@
+{
+ "json": {
+  "sha": "366b0447271e330802981f93fbc67f9d7d910d9c",
+  "tree": [
+   {
+    "mode": "100644",
+    "path": "README.md",
+    "sha": "99435d50dbab6830df198d23d589f1414377a22c",
+    "size": 66,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/99435d50dbab6830df198d23d589f1414377a22c"
+   },
+   {
+    "mode": "040000",
+    "path": "src",
+    "sha": "8c11a3fbc9d304cc352cb3b7bab79772a0382f88",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/8c11a3fbc9d304cc352cb3b7bab79772a0382f88"
+   },
+   {
+    "mode": "040000",
+    "path": "src/app",
+    "sha": "e814c3028beae411d9389816cc4666d88704342f",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/e814c3028beae411d9389816cc4666d88704342f"
+   },
+   {
+    "mode": "100644",
+    "path": "src/app/main.ts",
+    "sha": "529a48e6597f13eb4e65373fba5cba0e2247abc4",
+    "size": 31,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/529a48e6597f13eb4e65373fba5cba0e2247abc4"
+   },
+   {
+    "mode": "100644",
+    "path": "src/app/router.ts",
+    "sha": "3b2f9035aa825848648d25079ecbde6c040c6b7c",
+    "size": 25,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/3b2f9035aa825848648d25079ecbde6c040c6b7c"
+   },
+   {
+    "mode": "040000",
+    "path": "src/modules",
+    "sha": "7527dce7ed7f455feb40820f830eb8bf29ebbc9f",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/7527dce7ed7f455feb40820f830eb8bf29ebbc9f"
+   },
+   {
+    "mode": "040000",
+    "path": "src/modules/profile",
+    "sha": "95c1673f16cf9a5848815276ece3090a150d45ed",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/95c1673f16cf9a5848815276ece3090a150d45ed"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/profile/email.ts",
+    "sha": "1c6f902ed9d5efadd6ad4a6d9b73dd169e4ae920",
+    "size": 35,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/1c6f902ed9d5efadd6ad4a6d9b73dd169e4ae920"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/profile/profile.store.ts",
+    "sha": "791946961b577caf72bca5f4ca20b7e9005e4e67",
+    "size": 31,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/791946961b577caf72bca5f4ca20b7e9005e4e67"
+   },
+   {
+    "mode": "040000",
+    "path": "src/modules/push",
+    "sha": "dc4eb78fd174d051e2f7a36d4d9b09b4051eddc1",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/dc4eb78fd174d051e2f7a36d4d9b09b4051eddc1"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/push/permission.ts",
+    "sha": "6651d93d8ea45c78a946f634db75d8da03ded5d1",
+    "size": 39,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/6651d93d8ea45c78a946f634db75d8da03ded5d1"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/push/registration.ts",
+    "sha": "58e81b254abd275fe4bd8a0be06fc6134f09a737",
+    "size": 34,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/58e81b254abd275fe4bd8a0be06fc6134f09a737"
+   },
+   {
+    "mode": "040000",
+    "path": "src/modules/search",
+    "sha": "ced46b62532321d2b883b52df9943629651c164b",
+    "type": "tree",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/ced46b62532321d2b883b52df9943629651c164b"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/search/results.vue",
+    "sha": "355338565815185a564f049d914a0ec864596c7e",
+    "size": 29,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/355338565815185a564f049d914a0ec864596c7e"
+   },
+   {
+    "mode": "100644",
+    "path": "src/modules/search/saved-search.ts",
+    "sha": "12f2fd035a3249b003d57c39db8b826cd1213a5a",
+    "size": 39,
+    "type": "blob",
+    "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/blobs/12f2fd035a3249b003d57c39db8b826cd1213a5a"
+   }
+  ],
+  "truncated": false,
+  "url": "https://api.github.com/repos/GerritHoskins/mei-demo-app/git/trees/366b0447271e330802981f93fbc67f9d7d910d9c"
+ },
+ "link": null,
+ "params": [
+  [
+   "recursive",
+   "1"
+  ]
+ ],
+ "request": "GET /repos/GerritHoskins/mei-demo-app/git/trees/v1.0.0",
+ "status": 200
+}

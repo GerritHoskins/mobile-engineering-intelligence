@@ -51,7 +51,7 @@ A commit is a suspect when it changed a file that appears in the incident's stac
 
 - the first release has no git tag (`RELEASE_NOT_FOUND`),
 - it is the first tagged release, so there is nothing to diff against (`NO_PREVIOUS_RELEASE`),
-- no stack frame maps to a repo path, e.g. a minified bundle without source maps (`FRAMES_UNMAPPABLE`).
+- no stack frame maps to a repo path (`FRAMES_UNMAPPABLE`): a minified bundle without source maps, `node_modules` (Capacitor core and plugins), or Android/iOS platform frames. A frame maps only when its path exists in the repo tree at the event's release tag (ingested per tag via the GitHub trees API); Kotlin/Java frames are located under `android/` through their package, Swift/Objective-C frames under `ios/` through the build path or a unique in-app file name (`frame_paths.native` in the org config, `app/incidents/frames.py`).
 
 Other findings: `NO_SUSPECT_COMMIT`, `SUSPECT_WITHOUT_TICKET`.
 

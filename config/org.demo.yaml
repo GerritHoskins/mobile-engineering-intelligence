@@ -32,10 +32,23 @@ components:
   - glob: 'src/app/**'
     component: app
 
+# A frame maps to a repo path only if that path exists in the repo tree at the
+# event's release (app.incidents.frames); otherwise FRAMES_UNMAPPABLE.
 frame_paths:
-  strip_prefixes: ['app:///', 'webpack:///']
-  # Bundled output without source maps: cannot be mapped to repo paths.
-  unmappable: ['^main\.[0-9a-f]+\.js$']
+  # Sentry's app:/// rewrite, webpack, and the Capacitor WebView origins
+  # (iOS capacitor://localhost, Android http(s)://localhost).
+  strip_prefixes: ['app:///', 'webpack:///', 'capacitor://localhost/', 'http://localhost/', 'https://localhost/']
+  unmappable:
+    - '^main\.[0-9a-f]+\.js$'  # bundled output without source maps
+    - '(^|/)node_modules/'  # dependencies, incl. Capacitor core and plugins
+  # Native sources of the Capacitor shells.
+  native:
+    - platform: android
+      root: 'android/'
+      extensions: ['.kt', '.java']
+    - platform: ios
+      root: 'ios/'
+      extensions: ['.swift', '.m', '.mm']
 
 # Release Impact Analyzer thresholds.
 impact:
