@@ -9,7 +9,8 @@ import os
 # by IAM/SigV4 (e.g. the ECS task role); needs AWS_REGION and
 # ANTHROPIC_AWS_WORKSPACE_ID. Inference geography there is Global or US only.
 PROVIDER = os.environ.get("LLM_PROVIDER", "anthropic")
-MODEL = os.environ.get("LLM_MODEL", "claude-opus-5")
+MODEL = os.environ.get("LLM_MODEL", "claude-opus-5-5")
+# Always sent explicitly: claude-opus-5-5's API default is "medium", one below claude-opus-5's.
 EFFORT = os.environ.get("LLM_EFFORT", "high")
 MAX_TOKENS = 16000  # non-streaming: stays well under the SDK's HTTP timeout
 PROMPT_VERSION = "2026-09-25.1"
