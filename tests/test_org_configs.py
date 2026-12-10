@@ -11,8 +11,8 @@ from app.orgs import OrgConfig, available_orgs, load_org
 ORGS = available_orgs()
 
 
-def test_meinestadt_is_available() -> None:
-    assert {"demo", "meinestadt"} <= set(ORGS)
+def test_demo_is_available() -> None:
+    assert "demo" in ORGS
 
 
 @pytest.mark.parametrize("name", ORGS)
@@ -35,30 +35,30 @@ def test_web_frames_never_take_a_native_component(name: str) -> None:
     assert org.component_for("src/app/main.ts") not in native
 
 
-# ------------------------------------------------------------- meinestadt frames
+# -------------------------------------------------------------- demo frames
 
-MS = load_org("meinestadt")
+ORG = load_org("demo")
 
 TREE = frozenset({
     "src/app/main.ts",
     "src/modules/push/registration.ts",
-    "android/app/src/main/java/de/meinestadt/app/MainActivity.kt",
-    "android/app/src/main/java/de/meinestadt/app/push/TokenStore.java",
+    "android/app/src/main/java/io/github/gerrithoskins/meidemo/MainActivity.kt",
+    "android/app/src/main/java/io/github/gerrithoskins/meidemo/push/TokenStore.java",
     "ios/App/App/AppDelegate.swift",
     "ios/App/App/Push/PushHandler.m",
 })
 
 
 def component_of(**frame) -> tuple[str | None, str | None]:
-    path = resolve_frame_path(MS.frame_paths, frame, TREE)
-    return path, MS.component_for(path) if path else None
+    path = resolve_frame_path(ORG.frame_paths, frame, TREE)
+    return path, ORG.component_for(path) if path else None
 
 
 @pytest.mark.parametrize(("frame", "expected"), [
-    ({"filename": "MainActivity.kt", "module": "de.meinestadt.app.MainActivity", "in_app": True},
-     ("android/app/src/main/java/de/meinestadt/app/MainActivity.kt", "android")),
-    ({"filename": "TokenStore.java", "module": "de.meinestadt.app.push.TokenStore$1"},
-     ("android/app/src/main/java/de/meinestadt/app/push/TokenStore.java", "android")),
+    ({"filename": "MainActivity.kt", "module": "io.github.gerrithoskins.meidemo.MainActivity", "in_app": True},
+     ("android/app/src/main/java/io/github/gerrithoskins/meidemo/MainActivity.kt", "android")),
+    ({"filename": "TokenStore.java", "module": "io.github.gerrithoskins.meidemo.push.TokenStore$1"},
+     ("android/app/src/main/java/io/github/gerrithoskins/meidemo/push/TokenStore.java", "android")),
     ({"filename": "AppDelegate.swift", "abs_path": "/Users/ci/builds/x/ios/App/App/AppDelegate.swift", "in_app": True},
      ("ios/App/App/AppDelegate.swift", "ios")),
     ({"filename": "PushHandler.m", "in_app": True}, ("ios/App/App/Push/PushHandler.m", "ios")),
@@ -66,7 +66,7 @@ def component_of(**frame) -> tuple[str | None, str | None]:
      ("src/modules/push/registration.ts", "push")),
     ({"abs_path": "https://localhost/src/app/main.ts"}, ("src/app/main.ts", "app")),
 ])
-def test_meinestadt_frames_map_to_components(frame: dict, expected: tuple[str, str]) -> None:
+def test_demo_frames_map_to_components(frame: dict, expected: tuple[str, str]) -> None:
     assert component_of(**frame) == expected
 
 
@@ -76,12 +76,12 @@ def test_meinestadt_frames_map_to_components(frame: dict, expected: tuple[str, s
     {"abs_path": "capacitor://localhost/assets/index-BxY3k9aZ.js"},
     {"abs_path": "https://localhost/node_modules/@capacitor/core/dist/index.js"},
 ])
-def test_meinestadt_library_and_bundle_frames_stay_unmapped(frame: dict) -> None:
+def test_demo_library_and_bundle_frames_stay_unmapped(frame: dict) -> None:
     assert component_of(**frame) == (None, None)
 
 
 def test_native_root_must_be_a_repo_directory() -> None:
-    raw = load_org("meinestadt").model_dump()
+    raw = load_org("demo").model_dump()
     raw["frame_paths"]["native"][0]["root"] = "android"
     with pytest.raises(ValidationError, match="root"):
         OrgConfig.model_validate(raw)

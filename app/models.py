@@ -44,8 +44,8 @@ class StateObservation(Base):
 
 # ---------------------------------------------------------------------------
 # Slice F: releases, commits, tickets and incidents. Every table leads its
-# primary key with `org`, so several orgs (the demo accounts, later meinestadt)
-# live side by side without colliding, and ingestion upserts on the key.
+# primary key with `org`, so several orgs live side by side
+# without colliding, and ingestion upserts on the key.
 
 
 class Release(Base):

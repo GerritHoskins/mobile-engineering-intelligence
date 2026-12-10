@@ -1,6 +1,6 @@
 # Org-specific settings for the personal demo accounts. Holds no secrets:
-# tokens come only from the environment (see .env.example). A meinestadt
-# migration adds config/org.meinestadt.yaml -- no code changes.
+# tokens come only from the environment (see .env.example). Another org is
+# added as config/org.<name>.yaml -- no code changes.
 name: demo
 
 github:

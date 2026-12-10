@@ -57,7 +57,7 @@ A commit is a suspect when it changed a file that appears in the incident's stac
 
 Other findings: `NO_SUSPECT_COMMIT`, `SUSPECT_WITHOUT_TICKET`.
 
-Everything specific to one organization lives in `config/org.<name>.yaml`: repo, Jira project and ticket-key pattern, Sentry org and project, release/tag naming templates, path-to-component globs, and frame-path rewriting. Pointing the service at another org means adding a config file, not changing code. `config/org.demo.yaml` targets the personal demo accounts. `config/org.meinestadt.yaml` is a skeleton for the meinestadt app: its `TODO-meinestadt` placeholders and `VERIFY` assumptions must be resolved before ingesting.
+Everything specific to one organization lives in `config/org.<name>.yaml`: repo, Jira project and ticket-key pattern, Sentry org and project, release/tag naming templates, path-to-component globs, and frame-path rewriting. Pointing the service at another org means adding a config file, not changing code. `config/org.demo.yaml` targets the personal demo accounts.
 
 ## API
 
