@@ -65,6 +65,10 @@ def component_of(**frame) -> tuple[str | None, str | None]:
     ({"abs_path": "capacitor://localhost/src/modules/push/registration.ts"},
      ("src/modules/push/registration.ts", "push")),
     ({"abs_path": "https://localhost/src/app/main.ts"}, ("src/app/main.ts", "app")),
+    # Real mei-demo-app@1.5.2 JS frame (Vite source map, Sentry-resolved).
+    ({"abs_path": "/../src/modules/push/registration.ts", "filename": "../../src/modules/push/registration.ts",
+      "in_app": True}, ("src/modules/push/registration.ts", "push")),
+    ({"filename": "../../src/app/main.ts"}, ("src/app/main.ts", "app")),
 ])
 def test_demo_frames_map_to_components(frame: dict, expected: tuple[str, str]) -> None:
     assert component_of(**frame) == expected
@@ -75,6 +79,9 @@ def test_demo_frames_map_to_components(frame: dict, expected: tuple[str, str]) -
     {"filename": "Bridge.java", "module": "com.getcapacitor.Bridge", "in_app": False},
     {"abs_path": "capacitor://localhost/assets/index-BxY3k9aZ.js"},
     {"abs_path": "https://localhost/node_modules/@capacitor/core/dist/index.js"},
+    {"abs_path": "/../node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js",
+     "filename": "../../node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js"},
+    {"abs_path": "/../src/not/in/tree.ts"},
 ])
 def test_demo_library_and_bundle_frames_stay_unmapped(frame: dict) -> None:
     assert component_of(**frame) == (None, None)

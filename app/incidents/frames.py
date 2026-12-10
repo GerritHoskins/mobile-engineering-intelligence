@@ -9,7 +9,8 @@ of searching commits for a path the repo never had (NO_SUSPECT_COMMIT).
 Rules, first match wins:
 1. Unmappable patterns (org config) on the raw or prefix-stripped path: None.
 2. The prefix-stripped path itself is in the tree (web layer, source-mapped:
-   `app:///src/app/main.ts` -> `src/app/main.ts`).
+   `app:///src/app/main.ts` -> `src/app/main.ts`; Vite's bundle-relative
+   `/../src/app/main.ts` -> `src/app/main.ts`).
 3. Native frames, by file extension (org config `frame_paths.native`):
    a. a path that contains the platform root, e.g. a build machine's
       `/Users/ci/work/app/ios/App/App/AppDelegate.swift` -> `ios/App/App/AppDelegate.swift`;
@@ -32,7 +33,13 @@ def _strip(rules: FramePathConfig, raw: str) -> str:
         if raw.startswith(prefix):
             raw = raw[len(prefix):]
             break
-    return raw.lstrip("/")
+    # Vite source maps list sources relative to the bundle (`../../src/x.ts`),
+    # and Sentry reports them as `/../src/x.ts` or `../../src/x.ts`. A leading
+    # `..` can't climb out of the repo, so drop it; the tree check still decides.
+    path = raw.lstrip("/")
+    while path.startswith("../"):
+        path = path[3:].lstrip("/")
+    return path
 
 
 def _native_rule(rules: FramePathConfig, name: str) -> NativeFrameRule | None:
