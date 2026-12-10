@@ -22,4 +22,4 @@ Truncated (max_tokens) and refused attempts are counted but not averaged. API/se
 failures and fallback-served answers go to errors.jsonl and are never scored.
 
 Caveat: on sign-off the input set was judged only *partially* representative of real traffic
-("fine for now"). Treat scores as indicative until the set is extended with real meinestadt incidents.
+("fine for now"). Treat scores as indicative until the set is extended with real incidents from the mei-demo-app tenant (scripted crashes on real devices).
